@@ -10,7 +10,7 @@ jobs:
   release:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - name: 构建并验证通用应用
@@ -24,7 +24,10 @@ jobs:
           ditto -x -k Yueli-macOS.zip "$RUNNER_TEMP/verify"
           app="$RUNNER_TEMP/verify/月历.app"
           codesign --verify --strict --all-architectures "$app"
-          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/MenuCalendar"
+          archs=$(lipo -archs "$app/Contents/MacOS/MenuCalendar")
+          for arch in arm64 x86_64; do
+            grep -qw "$arch" <<< "$archs"
+          done
           test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "${GITHUB_REF_NAME#v}"
       - name: 发布下载包
         env:
