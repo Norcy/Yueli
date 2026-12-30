@@ -12,6 +12,7 @@ struct MonthView: View {
     @State private var choosingMonth = false
     @State private var pickerYear: Int
     @AppStorage("showLunar") private var showLunar = false
+    @Environment(\.colorScheme) private var colorScheme
 
     init(today: Date) {
         self.today = today
@@ -270,6 +271,10 @@ struct MonthView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 15).frame(width: 300)
         .fixedSize(horizontal: false, vertical: true)
+        .background {
+            (colorScheme == .dark ? Color(white: 0.12) : Color.white)
+                .ignoresSafeArea()
+        }
     }
 }
 
@@ -291,6 +296,10 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         popover.behavior = .transient
         popover.delegate = self
+        if #available(macOS 14.0, *) {
+            // 底色延伸到尖角，避免面板铺白后尖角仍透出桌面。
+            popover.hasFullSizeContent = true
+        }
         lunar.target = self
         menu.addItem(lunar)
         login.target = self
