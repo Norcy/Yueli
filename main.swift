@@ -12,7 +12,6 @@ struct MonthView: View {
     @State private var choosingMonth = false
     @State private var pickerYear: Int
     @AppStorage("showLunar") private var showLunar = false
-    @Environment(\.colorScheme) private var colorScheme
 
     init(today: Date) {
         self.today = today
@@ -271,7 +270,6 @@ struct MonthView: View {
         .buttonStyle(.plain)
         .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 15).frame(width: 300)
         .fixedSize(horizontal: false, vertical: true)
-        .background(colorScheme == .dark ? Color(white: 0.12) : Color.white)
     }
 }
 
@@ -279,6 +277,19 @@ struct MonthView: View {
 final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
+    private let popoverBackground: NSBox = {
+        let box = NSBox()
+        box.boxType = .custom
+        box.borderWidth = 0
+        box.autoresizingMask = [.width, .height]
+        box.fillColor = NSColor(name: nil) { appearance in
+            if appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua {
+                return NSColor(white: 0.12, alpha: 1)
+            }
+            return .white
+        }
+        return box
+    }()
     // 动画中 AppKit 仍可能报告旧状态；每次点击先翻转目标，动画结束后再对齐面板。
     private var wantsPopover = false
     private var transitioning = false
@@ -334,6 +345,7 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             // 换日会重建日历；原来没有选中控件时，避免刷新又给年月加上焦点框。
             let hadNoFocusedControl = window.firstResponder === window
             popover.contentViewController = NSHostingController(rootView: MonthView(today: Date()))
+            updatePopoverBackground()
             if hadNoFocusedControl {
                 popover.contentViewController?.view.window?.makeFirstResponder(nil)
             }
@@ -367,6 +379,7 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let bar = item.button!.window!.contentView!
         popover.show(relativeTo: bar.bounds, of: bar, preferredEdge: bar.isFlipped ? .maxY : .minY)
         guard let window = popover.contentViewController?.view.window else { return }
+        updatePopoverBackground()
         for name in [NSWindow.didMoveNotification, NSWindow.didResizeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(keepBelowMenuBar), name: name, object: window)
         }
@@ -374,6 +387,13 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         window.makeKey()
         // 弹出时系统会自动聚焦年月；清除初始焦点后，按 Tab 仍可选中它。
         window.makeFirstResponder(nil)
+    }
+
+    private func updatePopoverBackground() {
+        guard let content = popover.contentViewController?.view, let frame = content.superview else { return }
+        // 尖角位于日历内容之外，在弹窗外框内铺底才能同色，同时保留 AppKit 的定位和裁切。
+        popoverBackground.frame = frame.bounds
+        frame.addSubview(popoverBackground, positioned: .below, relativeTo: content)
     }
 
     func applicationDidResignActive(_ notification: Notification) {
