@@ -330,8 +330,13 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         icon.isTemplate = true
         item.button!.image = icon
-        if popover.isShown {
+        if popover.isShown, let window = popover.contentViewController?.view.window {
+            // 换日会重建日历；原来没有选中控件时，避免刷新又给年月加上焦点框。
+            let hadNoFocusedControl = window.firstResponder === window
             popover.contentViewController = NSHostingController(rootView: MonthView(today: Date()))
+            if hadNoFocusedControl {
+                popover.contentViewController?.view.window?.makeFirstResponder(nil)
+            }
         }
     }
 
@@ -367,6 +372,8 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         keepBelowMenuBar()
         window.makeKey()
+        // 弹出时系统会自动聚焦年月；清除初始焦点后，按 Tab 仍可选中它。
+        window.makeFirstResponder(nil)
     }
 
     func applicationDidResignActive(_ notification: Notification) {
