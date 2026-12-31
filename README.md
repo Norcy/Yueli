@@ -14,3 +14,4 @@
 ## 本地构建
 
 在仓库根目录运行 `bash build.sh`。需要 Swift 6，生成的通用应用位于 `build/月历.app`。
+本地构建使用钥匙串中的 `Apple Development` 签名身份。GitHub Actions 发布包沿用临时签名。

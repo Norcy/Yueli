@@ -26,5 +26,5 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$VERSION" "$APP/Contents/Info.plist"
-codesign --force --sign - "$APP"
+codesign --force --sign "${YUELI_SIGN_IDENTITY:-Apple Development}" "$APP"
 printf '%s\n' "$APP"

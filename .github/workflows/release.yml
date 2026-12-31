@@ -15,6 +15,8 @@ jobs:
           persist-credentials: false
       - name: 构建并验证通用应用
         shell: bash
+        env:
+          YUELI_SIGN_IDENTITY: '-'
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
