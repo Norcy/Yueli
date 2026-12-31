@@ -301,12 +301,19 @@ final class CalendarApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         menu.addItem(withTitle: "退出月历", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         refresh()
         for name in [Notification.Name.NSCalendarDayChanged, .NSSystemTimeZoneDidChange, .NSSystemClockDidChange] {
-            NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: name, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(refreshFromNotification), name: name, object: nil)
         }
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refresh), name: NSWorkspace.didWakeNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshFromNotification), name: NSWorkspace.didWakeNotification, object: nil)
     }
 
-    @objc private func refresh() {
+    @objc nonisolated private func refreshFromNotification() {
+        // 换日等通知可从后台线程送达，直接刷新菜单栏图标会触发主线程检查并退出。
+        DispatchQueue.main.async { [self] in
+            refresh()
+        }
+    }
+
+    private func refresh() {
         let date = Date()
         let calendar = Calendar(identifier: .gregorian)
         YearData.shared.refresh(calendar.component(.year, from: date))
